@@ -1,4 +1,4 @@
-"""Explore publication authorship and PI coauthorship counts from one TSV."""
+"""Explore year-specific publication authorship and PI coauthorship networks."""
 
 from __future__ import annotations
 
@@ -21,6 +21,30 @@ Selection = tuple[str, str] | tuple[str, str, str] | None
 
 def short_label(label: str, limit: int = 30) -> str:
     return label if len(label) <= limit else label[: limit - 1].rstrip() + "…"
+
+
+def publications_for_year(data: CollaborationData, year: int) -> CollaborationData:
+    """Return a consistent view containing only publications from one year."""
+    pairs = data.pairs.loc[data.pairs.project.str.startswith(f"{year}-")].copy()
+    project_names = set(pairs.project)
+    participant_names = set(pairs.participant)
+    projects = data.projects.loc[data.projects.project.isin(project_names)].copy()
+    participants = data.participants.loc[
+        data.participants.participant.isin(participant_names)
+    ].copy()
+    memberships = data.memberships.loc[
+        data.memberships.project_id.isin(set(projects.project_id))
+        & data.memberships.pi_id.isin(set(participants.pi_id))
+    ].copy()
+    matrix = data.matrix.loc[projects.project.tolist(), participants.participant.tolist()].copy()
+    return CollaborationData(
+        pairs=pairs,
+        projects=projects,
+        participants=participants,
+        memberships=memberships,
+        matrix=matrix,
+        warnings=data.warnings,
+    )
 
 
 def matrix_figure(data: CollaborationData, selection: Selection) -> go.Figure:
@@ -285,10 +309,14 @@ def projects_page(data: CollaborationData) -> None:
     show_details(data, selection)
 
 
-def pi_page(data: CollaborationData) -> None:
+def pi_page(data: CollaborationData, year: int | None = None) -> None:
     projection = project_pi_pairs(data)
-    st.title("PI coauthorship")
-    st.caption("A pair count is the number of supplied publications listing both rostered PIs as authors.")
+    st.title(f"{year} papers" if year else "PI coauthorship")
+    scope = f"{year} " if year else ""
+    st.caption(
+        f"PI coauthorship based only on supplied {scope}publications. "
+        "A pair count is the number of papers listing both rostered PIs as authors."
+    )
     options: list[Selection] = [None] + [("PI", name) for name in projection.names]
     options += [("Pair", *pair) for pair in sorted(
         projection.shared_projects,
@@ -310,7 +338,7 @@ def pi_page(data: CollaborationData) -> None:
     columns = st.columns(3)
     columns[0].metric("PIs", len(projection.names))
     columns[1].metric("PI coauthor pairs", len(projection.shared_projects))
-    columns[2].metric("Source publications", len(data.projects))
+    columns[2].metric(f"{year} publications" if year else "Source publications", len(data.projects))
     matrix_tab, network_tab = st.tabs(["Matrix", "Network"], key="pi_tabs", on_change="rerun")
     if matrix_tab.open:
         with matrix_tab:
@@ -324,7 +352,7 @@ def pi_page(data: CollaborationData) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="ADARC publication collaboration", layout="wide")
+    st.set_page_config(page_title="Papers by Year", layout="wide")
     try:
         data = load_data(SOURCE)
     except SourceError as exc:
@@ -333,11 +361,13 @@ def main() -> None:
     apply_pending_selection(data)
     for warning in data.warnings:
         st.warning(warning)
+    papers_2025 = publications_for_year(data, 2025)
+    papers_2026 = publications_for_year(data, 2026)
     page = st.navigation([
-        st.Page(lambda: projects_page(data), title="Publications and PIs",
-                url_path="publications-and-pis", default=True),
-        st.Page(lambda: pi_page(data), title="PI coauthorship",
-                url_path="pi-coauthorship"),
+        st.Page(lambda: pi_page(papers_2025, 2025), title="2025 papers",
+                url_path="2025-papers", default=True),
+        st.Page(lambda: pi_page(papers_2026, 2026), title="2026 papers",
+                url_path="2026-papers"),
     ], position="top")
     page.run()
 

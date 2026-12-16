@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app import matrix_figure, pi_matrix_figure, valid_selection
+from app import matrix_figure, pi_matrix_figure, publications_for_year, valid_selection
 from data_model import SourceError, load_data
 from network_component import build_graph, graph_payload
 from pi_network_component import pi_graph_payload
@@ -14,6 +14,24 @@ SOURCE = Path(__file__).resolve().parents[1] / "data_source" / "project_particip
 
 
 class SourceAndViewTests(unittest.TestCase):
+    def test_year_views_are_disjoint_and_reconcile_with_source(self):
+        data = load_data(SOURCE)
+        papers_2025 = publications_for_year(data, 2025)
+        papers_2026 = publications_for_year(data, 2026)
+
+        self.assertEqual(len(papers_2025.projects), 41)
+        self.assertEqual(len(papers_2026.projects), 37)
+        self.assertEqual(len(papers_2025.pairs), 74)
+        self.assertEqual(len(papers_2026.pairs), 71)
+        self.assertTrue(papers_2025.pairs.project.str.startswith("2025-").all())
+        self.assertTrue(papers_2026.pairs.project.str.startswith("2026-").all())
+        self.assertFalse(set(papers_2025.projects.project) & set(papers_2026.projects.project))
+        self.assertEqual(
+            set(papers_2025.pairs.itertuples(index=False, name=None))
+            | set(papers_2026.pairs.itertuples(index=False, name=None)),
+            set(data.pairs.itertuples(index=False, name=None)),
+        )
+
     def test_retained_pair_can_be_cleared_from_project_page(self):
         data = load_data(SOURCE)
         pair = next(iter(project_pi_pairs(data).shared_projects))

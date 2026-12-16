@@ -1,6 +1,6 @@
-# ADARC publication collaboration
+# Papers by Year
 
-This Streamlit app turns the supplied 2025–2026 ADARC papers into an interactive collaboration network. It uses the maintained PI roster as an allowlist: publication nodes are linked only to authors who match a rostered PI. The PI coauthorship view connects two PIs when both appear as authors on the same supplied paper, and edge weight is the number of coauthored publications.
+**Papers by Year** turns the supplied ADARC papers into two independent Streamlit collaboration visualizations: one for 2025 and one for 2026. It uses the maintained PI roster as an allowlist. Within each year, two PIs are connected when both appear as authors on the same supplied paper, and edge weight is that year's number of coauthored publications.
 
 The current source represents:
 
@@ -8,6 +8,8 @@ The current source represents:
 - 78 publications with at least one rostered PI author
 - 145 publication–PI authorship records
 - 14 rostered PIs represented in those publications
+- 2025 view: 41 papers, 12 PIs, and 22 PI coauthor pairs
+- 2026 view: 37 papers, 14 PIs, and 28 PI coauthor pairs
 - 5 publications with no roster match, retained in `data_source/unmatched_publications.txt`
 
 The combined `Ho-Huang` roster entry is matched to author forms for David D. Ho or Yaoxing Huang, following the maintained PI list. Common bibliographic forms such as `Kwong PD`, `Shapiro L`, `Meyers KA`, and `Yin MT` were reconciled to their roster display names.
@@ -22,10 +24,12 @@ project	participant
 
 In this dataset, `project` means publication title (prefixed with publication date) and `participant` means rostered PI author. Each row is one publication–PI authorship record. `data_source/unmatched_publications.txt` documents supplied papers that did not match any rostered PI.
 
-The app offers two views:
+The app offers two separate year pages:
 
-- **Publications and PIs**: matrix, bipartite network, and complete authorship table.
-- **PI coauthorship**: PI-by-PI count matrix and weighted coauthorship network with source-publication evidence.
+- **2025 papers**: PI-by-PI count matrix and weighted 2025 coauthorship network.
+- **2026 papers**: PI-by-PI count matrix and weighted 2026 coauthorship network.
+
+Selecting a PI or coauthor pair reveals the exact source papers for that year.
 
 A coauthorship edge means that two rostered PIs appear in the author list of the same supplied paper. It does not infer contribution, authorship order, or collaboration beyond the publication record.
 
