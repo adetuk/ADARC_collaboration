@@ -1,18 +1,33 @@
-# ADARC project participation
+# ADARC publication collaboration
 
-This Streamlit app reads `data_source/project_participant.txt` and offers two pages. **Projects and PIs** shows the source participation pairs in a Plotly matrix, Cytoscape.js network, and full record table. **PI shared projects** shows each PI's project count and the number of projects listed for each PI pair, with a count matrix, network, and complete source-title evidence for selections. A PI selection follows you between pages.
+This Streamlit app turns the supplied 2025–2026 ADARC papers into an interactive collaboration network. It uses the maintained PI roster as an allowlist: publication nodes are linked only to authors who match a rostered PI. The PI coauthorship view connects two PIs when both appear as authors on the same supplied paper, and edge weight is the number of coauthored publications.
 
-On **Projects and PIs → Network**, select a PI and enable **Reveal fellow PIs** to highlight the other PIs listed on that PI’s projects. Orange marks direct participation; lavender marks the second level. Hover over a lavender PI for its shared-project count and full source titles. The legend sits above the graph, and **Focus selection** includes the revealed group.
+The current source represents:
 
-For code ownership, data edits, frontend builds, and review checks, see the [development guide](docs/development.md).
+- 83 reviewed PDF documents
+- 78 publications with at least one rostered PI author
+- 145 publication–PI authorship records
+- 14 rostered PIs represented in those publications
+- 5 publications with no roster match, retained in `data_source/unmatched_publications.txt`
 
-The maintained source is a UTF-8 tab-separated file with exactly these columns:
+The combined `Ho-Huang` roster entry is matched to author forms for David D. Ho or Yaoxing Huang, following the maintained PI list. Common bibliographic forms such as `Kwong PD`, `Shapiro L`, `Meyers KA`, and `Yin MT` were reconciled to their roster display names.
+
+## Data sources
+
+`data_source/pi_roster.txt` is the maintained PI allowlist. `data_source/project_participant.txt` is the app-ready UTF-8 tab-separated authorship file. Its legacy internal headers remain:
 
 ```text
 project	participant
 ```
 
-Each row means that the named PI participates in the named project. Edit this TSV to correct or add records. The app rejects empty fields, extra columns, leading or trailing whitespace, and duplicate pairs. It warns about names or titles that differ only by case, spacing, or punctuation. Project and PI IDs are generated in memory each run; they are not stable identifiers across source changes.
+In this dataset, `project` means publication title (prefixed with publication date) and `participant` means rostered PI author. Each row is one publication–PI authorship record. `data_source/unmatched_publications.txt` documents supplied papers that did not match any rostered PI.
+
+The app offers two views:
+
+- **Publications and PIs**: matrix, bipartite network, and complete authorship table.
+- **PI coauthorship**: PI-by-PI count matrix and weighted coauthorship network with source-publication evidence.
+
+A coauthorship edge means that two rostered PIs appear in the author list of the same supplied paper. It does not infer contribution, authorship order, or collaboration beyond the publication record.
 
 ## Run locally
 
@@ -28,25 +43,20 @@ Manage the local app with:
 
 ```sh
 ./appctl status
-./appctl restart          # stop and start; reload the browser for a fresh session
+./appctl restart
 ./appctl stop
 ```
 
-Pass `--port 8502` to any command to use another port. The wrapper manages only
-processes it started. It writes its PID records and logs under the ignored
-`.run/` directory. If port 8501 is occupied by another server, stop that server
-before using `./appctl start`.
+Pass `--port 8502` to use another port. The wrapper writes PID records and logs under the ignored `.run/` directory.
 
-The prebuilt Cytoscape browser bundles are committed in `frontend/dist/`, so deployment only needs the Python dependencies. To change either network component, use Node.js and rebuild before committing:
+The prebuilt Cytoscape browser bundles are committed in `frontend/dist/`. After changing a network component:
 
 ```sh
 npm --prefix frontend ci
 npm --prefix frontend run build
 ```
 
-After rebuilding, reload the browser or trigger an app rerun to register the updated assets. A server restart is not required. Both network components reuse their registration when the bundled content is unchanged.
-
-Run the validation and reconciliation checks with:
+Run validation with:
 
 ```sh
 .venv/bin/python -m unittest discover -s tests -v
@@ -55,6 +65,4 @@ npm --prefix frontend test
 
 ## Deploy
 
-Keep `app.py`, `data_model.py`, `pi_projection.py`, both network component modules, `frontend_assets.py`, `frontend/network.css`, `data_source/project_participant.txt`, `requirements.txt`, and both files in `frontend/dist/` in the public GitHub repository. Connect that repository to Streamlit Community Cloud and choose `app.py` as the entry point. The historical workbook and prototype images are excluded by `.gitignore`; the app does not use them. The public repository and deployed app will expose the TSV's project titles and PI names.
-
-This view records co-participation in a project. It does not imply that two PIs directly collaborated with one another or identify a project lead.
+Connect this public repository to Streamlit Community Cloud and choose `app.py` as the entry point. The deployed app exposes publication titles and rostered PI names from the maintained TSV files.

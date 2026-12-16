@@ -1,4 +1,4 @@
-"""Explore project participation and PI shared-project counts from one TSV."""
+"""Explore publication authorship and PI coauthorship counts from one TSV."""
 
 from __future__ import annotations
 
@@ -40,9 +40,9 @@ def matrix_figure(data: CollaborationData, selection: Selection) -> go.Figure:
             xgap=2,
             ygap=2,
             hovertemplate=(
-                "Project: %{customdata[0]}<br>"
+                "Publication: %{customdata[0]}<br>"
                 "PI: %{customdata[1]}<br>"
-                "Recorded participation: %{z}<extra></extra>"
+                "Recorded authorship: %{z}<extra></extra>"
             ),
         )
     )
@@ -71,7 +71,7 @@ def matrix_figure(data: CollaborationData, selection: Selection) -> go.Figure:
         yaxis=dict(
             tickmode="array", tickvals=list(range(len(projects))),
             ticktext=[short_label(title, 43) for title in projects],
-            range=[len(projects) - 0.5, -0.5], title="Projects",
+            range=[len(projects) - 0.5, -0.5], title="Publications",
             automargin=True, fixedrange=False,
         ),
     )
@@ -81,19 +81,19 @@ def matrix_figure(data: CollaborationData, selection: Selection) -> go.Figure:
 def show_details(data: CollaborationData, selection: Selection) -> None:
     st.subheader("Selection details")
     if selection is None or selection[0] == "Pair":
-        st.write("Choose a project or PI above to see its recorded connections.")
+        st.write("Choose a publication or PI above to see its recorded authorship connections.")
         return
     kind, name = selection
     if kind == "Project":
         related = data.pairs.loc[data.pairs.project == name, "participant"].tolist()
-        st.text(f"Project: {name}")
-        st.write(f"{len(related)} participating PIs")
+        st.text(f"Publication: {name}")
+        st.write(f"{len(related)} rostered PI authors")
         st.dataframe({"PI": related}, hide_index=True, width="stretch")
     else:
         related = data.pairs.loc[data.pairs.participant == name, "project"].tolist()
         st.text(f"PI: {name}")
-        st.write(f"{len(related)} projects")
-        st.dataframe({"Project": related}, hide_index=True, width="stretch")
+        st.write(f"{len(related)} publications")
+        st.dataframe({"Publication": related}, hide_index=True, width="stretch")
 
 
 def valid_selection(selection: Selection, data: CollaborationData) -> bool:
@@ -168,8 +168,8 @@ def selection_box(key: str, label: str, options: list[Selection], formatter) -> 
     def display_label(item: Selection) -> str:
         if foreign and item == selected:
             if item[0] == "Pair":
-                return f"Pair · {item[1]} + {item[2]} (on PI shared projects)"
-            return f"Project · {item[1]} (on Projects and PIs)"
+                return f"Pair · {item[1]} + {item[2]} (on PI coauthorship)"
+            return f"Publication · {item[1]} (on Publications and PIs)"
         return formatter(item)
 
     def on_change() -> None:
@@ -199,15 +199,15 @@ def pi_matrix_figure(projection: PIProjection, selection: Selection) -> go.Figur
         text=numbers, texttemplate="%{text}", textfont=dict(size=11),
         colorscale=[[0, "#F0F3F5"], [0.001, "#E1F3EF"], [1, TEAL]],
         zmin=0, zmax=max_shared, showscale=True,
-        colorbar=dict(title=dict(text="Shared<br>projects"), len=0.55), xgap=2, ygap=2,
-        hovertemplate="%{customdata[0]} + %{customdata[1]}<br>Projects shared by these two PIs: %{z}<extra></extra>",
+        colorbar=dict(title=dict(text="Coauthored<br>publications"), len=0.55), xgap=2, ygap=2,
+        hovertemplate="%{customdata[0]} + %{customdata[1]}<br>Publications coauthored by these PIs: %{z}<extra></extra>",
     ))
     figure.add_trace(go.Heatmap(
         z=diagonal, x=list(range(size)), y=list(range(size)), customdata=labels,
         text=[[str(value) if value is not None else "" for value in row] for row in diagonal],
         texttemplate="%{text}", textfont=dict(size=11, color="#13243A"),
         colorscale=[[0, "#F7DD9A"], [1, "#F7DD9A"]], showscale=False,
-        xgap=2, ygap=2, hovertemplate="%{customdata[0]}<br>Projects for this PI: %{z}<extra></extra>",
+        xgap=2, ygap=2, hovertemplate="%{customdata[0]}<br>Publications for this PI: %{z}<extra></extra>",
     ))
     if selection and selection[0] == "PI" and selection[1] in names:
         index = names.index(selection[1])
@@ -236,59 +236,59 @@ def pi_matrix_figure(projection: PIProjection, selection: Selection) -> go.Figur
 def show_pi_details(projection: PIProjection, selection: Selection) -> None:
     st.subheader("Selection details")
     if not selection or selection[0] == "Project":
-        st.write("Choose a PI or PI pair above to see source project titles.")
+        st.write("Choose a PI or PI pair above to see source publication titles.")
     elif selection[0] == "PI":
         name = selection[1]
         projects = projection.projects_by_pi[name]
-        st.write(f"**{name}** · {len(projects)} listed project{'s' if len(projects) != 1 else ''}")
-        st.dataframe({"Project": projects}, hide_index=True, width="stretch")
+        st.write(f"**{name}** · {len(projects)} publication{'s' if len(projects) != 1 else ''}")
+        st.dataframe({"Publication": projects}, hide_index=True, width="stretch")
         connections = [(second if first == name else first, len(titles))
                        for (first, second), titles in projection.shared_projects.items()
                        if name in (first, second)]
         connections.sort(key=lambda item: (-item[1], item[0].casefold(), item[0]))
-        st.write("**Other PIs by shared-project count**")
+        st.write("**Other PIs by coauthored-publication count**")
         st.dataframe({"PI": [name for name, _ in connections],
-                      "Shared projects": [count for _, count in connections]},
+                      "Coauthored publications": [count for _, count in connections]},
                      hide_index=True, width="stretch")
     else:
         first, second = selection[1:]
         titles = projection.shared_projects[(first, second)]
-        st.write(f"**{first} + {second}** · {len(titles)} shared project{'s' if len(titles) != 1 else ''}")
-        st.dataframe({"Shared project": titles}, hide_index=True, width="stretch")
+        st.write(f"**{first} + {second}** · {len(titles)} coauthored publication{'s' if len(titles) != 1 else ''}")
+        st.dataframe({"Coauthored publication": titles}, hide_index=True, width="stretch")
 
 
 def projects_page(data: CollaborationData) -> None:
-    st.title("Projects and PIs")
-    st.caption("Each mark and link means a PI is listed as a participant in a project. Unmarked cells mean the pair is not listed in this source.")
+    st.title("Publications and PIs")
+    st.caption("Each mark and link means a rostered PI is listed as an author of a supplied publication. Unmarked cells mean the authorship pair is not listed in this source.")
     options: list[Selection] = [None] + [("Project", name) for name in data.projects.project] + [("PI", name) for name in data.participants.participant]
-    selection = selection_box("projects_search", "Find a project or PI", options,
-                              lambda item: "Show all" if item is None else f"{item[0]} · {item[1]}")
+    selection = selection_box("projects_search", "Find a publication or PI", options,
+                              lambda item: "Show all" if item is None else f"{'Publication' if item[0] == 'Project' else item[0]} · {item[1]}")
     columns = st.columns(3)
-    columns[0].metric("Projects", len(data.projects))
+    columns[0].metric("Publications", len(data.projects))
     columns[1].metric("PIs", len(data.participants))
-    columns[2].metric("Recorded participations", len(data.pairs))
+    columns[2].metric("Rostered PI authorships", len(data.pairs))
     matrix_tab, network_tab, records_tab = st.tabs(["Matrix", "Network", "All records"],
                                                     key="projects_tabs", on_change="rerun")
     if matrix_tab.open:
         with matrix_tab:
-            st.write("**Teal cell:** recorded participation. **Gold outline:** selected project row or PI column. Hover for full names.")
+            st.write("**Teal cell:** recorded authorship. **Gold outline:** selected publication row or PI column. Hover for full titles and names.")
             st.plotly_chart(matrix_figure(data, selection), width="stretch", config={"displaylogo": False})
     if network_tab.open:
         with network_tab:
-            st.write("**Blue squares:** projects. **Teal circles:** PIs. **Lines:** recorded participation. Select a node to highlight its links. Layout distance does not measure collaboration strength.")
+            st.write("**Blue squares:** publications. **Teal circles:** PIs. **Lines:** recorded authorship. Select a node to highlight its links. Layout distance does not measure collaboration strength.")
             render_network(data, selection if selection and len(selection) == 2 else None, on_graph_selected)
     if records_tab.open:
         with records_tab:
-            st.write("Search and sort the complete set of recorded project–PI pairs.")
-            st.dataframe(data.pairs.rename(columns={"project": "Project", "participant": "PI"}),
+            st.write("Search and sort the complete set of recorded publication-PI pairs.")
+            st.dataframe(data.pairs.rename(columns={"project": "Publication", "participant": "PI"}),
                          hide_index=True, width="stretch")
     show_details(data, selection)
 
 
 def pi_page(data: CollaborationData) -> None:
     projection = project_pi_pairs(data)
-    st.title("PI shared projects")
-    st.caption("A pair count is the number of source projects listing both PIs. It does not establish direct work between them.")
+    st.title("PI coauthorship")
+    st.caption("A pair count is the number of supplied publications listing both rostered PIs as authors.")
     options: list[Selection] = [None] + [("PI", name) for name in projection.names]
     options += [("Pair", *pair) for pair in sorted(
         projection.shared_projects,
@@ -300,31 +300,31 @@ def pi_page(data: CollaborationData) -> None:
             return "Show all"
         if item[0] == "PI":
             count = len(projection.projects_by_pi[item[1]])
-            return f"PI · {item[1]} ({count} project{'s' if count != 1 else ''})"
+            return f"PI · {item[1]} ({count} publication{'s' if count != 1 else ''})"
         count = len(projection.shared_projects[item[1:]])
-        return f"Pair · {item[1]} + {item[2]} ({count} shared)"
+        return f"Pair · {item[1]} + {item[2]} ({count} coauthored)"
 
     selection = selection_box("pi_search", "Find a PI or PI pair", options, label)
     if selection and selection[0] != "Project":
         st.write(f"**Selected:** {label(selection)}")
     columns = st.columns(3)
     columns[0].metric("PIs", len(projection.names))
-    columns[1].metric("Pairs sharing a project", len(projection.shared_projects))
-    columns[2].metric("Source projects", len(data.projects))
+    columns[1].metric("PI coauthor pairs", len(projection.shared_projects))
+    columns[2].metric("Source publications", len(data.projects))
     matrix_tab, network_tab = st.tabs(["Matrix", "Network"], key="pi_tabs", on_change="rerun")
     if matrix_tab.open:
         with matrix_tab:
-            st.write("**Off diagonal:** shared-project count. **Gold diagonal:** projects for that PI. **Pale cells:** zero shared projects. **Gold outline:** selection. Both halves show the same pair; pair totals count it once.")
+            st.write("**Off diagonal:** coauthored-publication count. **Gold diagonal:** publications for that PI. **Pale cells:** no coauthorship. **Gold outline:** selection. Both halves show the same pair; pair totals count it once.")
             st.plotly_chart(pi_matrix_figure(projection, selection), width="stretch", config={"displaylogo": False})
     if network_tab.open:
         with network_tab:
-            st.write("**Circle area:** PI project count. **Lines:** shared-project count; one-project ties are thin and pale. Select a circle or line for exact titles below. Positions are exploratory.")
+            st.write("**Circle area:** PI publication count. **Lines:** coauthored-publication count; one-publication ties are thin and pale. Select a circle or line for exact titles below. Positions are exploratory.")
             render_pi_network(data, projection, selection, on_pi_graph_selected)
     show_pi_details(projection, selection)
 
 
 def main() -> None:
-    st.set_page_config(page_title="ADARC project participation", layout="wide")
+    st.set_page_config(page_title="ADARC publication collaboration", layout="wide")
     try:
         data = load_data(SOURCE)
     except SourceError as exc:
@@ -334,10 +334,10 @@ def main() -> None:
     for warning in data.warnings:
         st.warning(warning)
     page = st.navigation([
-        st.Page(lambda: projects_page(data), title="Projects and PIs",
-                url_path="projects-and-pis", default=True),
-        st.Page(lambda: pi_page(data), title="PI shared projects",
-                url_path="pi-shared-projects"),
+        st.Page(lambda: projects_page(data), title="Publications and PIs",
+                url_path="publications-and-pis", default=True),
+        st.Page(lambda: pi_page(data), title="PI coauthorship",
+                url_path="pi-coauthorship"),
     ], position="top")
     page.run()
 

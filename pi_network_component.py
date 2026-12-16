@@ -1,4 +1,4 @@
-"""Cytoscape payload for the PI shared-project projection."""
+"""Cytoscape payload for the PI coauthorship projection."""
 
 from __future__ import annotations
 
@@ -60,10 +60,10 @@ HTML = """
     <button class="focus-selection" type="button" aria-pressed="false">Focus selection</button>
   </div>
   <div class="network-frame">
-    <div class="network-canvas" role="img" aria-label="Interactive PI shared-project network"></div>
+    <div class="network-canvas" role="img" aria-label="Interactive PI coauthorship network"></div>
     <div class="network-tooltip" role="tooltip"></div>
   </div>
-  <p class="network-help">Select a circle or line to inspect its source projects. Drag nodes, zoom, or use the search above for keyboard and touch access.</p>
+  <p class="network-help">Select a circle or line to inspect its source publications. Drag nodes, zoom, or use the search above for keyboard and touch access.</p>
 </div>
 """
 

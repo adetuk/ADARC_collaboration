@@ -259,12 +259,13 @@ export default function component({ parentElement, data, setStateValue, setTrigg
   }
   cy.on("mouseover", "node", (event) => {
     const node = event.target;
-    tooltip.textContent = `${node.data("kind")}: ${node.data("label")} · ${node.degree()} memberships`;
+    const kind = node.data("kind") === "Project" ? "Publication" : node.data("kind");
+    tooltip.textContent = `${kind}: ${node.data("label")} · ${node.degree()} authorship link${node.degree() === 1 ? "" : "s"}`;
     if (node.hasClass("secondary")) {
       const selected = selectedId ? cy.$id(selectedId) : cy.collection();
       const titles = sharedProjectTitles(selected, node);
       if (titles.length) {
-        tooltip.textContent += `\n\nShares ${titles.length} project${titles.length === 1 ? "" : "s"} with ${selected.data("label")}:\n${titles.map(title => `• ${title}`).join("\n")}`;
+        tooltip.textContent += `\n\nCoauthored ${titles.length} publication${titles.length === 1 ? "" : "s"} with ${selected.data("label")}:\n${titles.map(title => `• ${title}`).join("\n")}`;
       }
     }
     tooltip.style.display = "block";

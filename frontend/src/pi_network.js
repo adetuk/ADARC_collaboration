@@ -172,8 +172,8 @@ export default function component({ parentElement, data, setStateValue, setTrigg
   cy.on("mouseover", "node, edge", (event) => {
     const element = event.target;
     tooltip.textContent = element.isNode()
-      ? `${element.data("name")} · ${element.data("count")} listed project${element.data("count") === 1 ? "" : "s"}`
-      : `${element.data("first")} + ${element.data("second")} · ${element.data("count")} shared project${element.data("count") === 1 ? "" : "s"}. Select for titles.`;
+      ? `${element.data("name")} · ${element.data("count")} publication${element.data("count") === 1 ? "" : "s"}`
+      : `${element.data("first")} + ${element.data("second")} · ${element.data("count")} coauthored publication${element.data("count") === 1 ? "" : "s"}. Select for titles.`;
     tooltip.style.display = "block";
   });
   cy.on("mousemove", "node, edge", (event) => {
